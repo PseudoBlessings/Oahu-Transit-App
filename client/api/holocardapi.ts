@@ -510,7 +510,7 @@ export interface PostAddCardValueToShoppingCartData{
 export async function PostAddCardValueToShoppingCart(transitAccountId:number, amount:number, __RequestVerificationToken:string, cookies?:string):Promise<PostAddCardValueToShoppingCartData>{
     return apiRequest<PostAddCardValueToShoppingCartData>("Api/ShoppingCartApi/PostAddCardValueToShoppingCart", "POST", cookies, {TransitAccountID: transitAccountId , Amount: amount}, "application/x-www-form-urlencoded; charset=UTF-8", __RequestVerificationToken)}
 
-export async function DeleteItem(id:string, products:PostAddCardValueToShoppingCartDataProducts[], __RequestVerificationToken:string, cookies?:string):Promise<String>{
+export async function DeleteItem(id:string, products:GetShoppingCartItemsProducts[], __RequestVerificationToken:string, cookies?:string):Promise<String>{
     return apiRequest<String>("Api/ShoppingCartApi/DeleteItem", "POST", cookies, {Id: id, Products: JSON.stringify(products)}, "application/x-www-form-urlencoded; charset=UTF-8", __RequestVerificationToken)}
 
 export interface GetShoppingCartItemsParticipantIds{
