@@ -97,6 +97,19 @@ async function apiRequest<APIResponseDataType>(endpoint: string, httpMethod:"GET
     }
 }
 
+export async function getRequestVerificationToken(url: string, cookies?: string): Promise<string> {
+    const response = await fetch(url, {
+        method: "GET",
+        credentials: cookies ? "omit" : "include",
+        headers: { accept: "text/html", "accept-language": "en", ...(cookies ? { cookie: cookies } : {}) },
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status} fetching ${url}`);
+
+    const token = /name=["']__RequestVerificationToken["'][^>]*?value=["']([^"']+)["']/i.exec(await response.text())?.[1];
+    if (!token) throw new Error(`No __RequestVerificationToken found at ${url}`);
+    return token;
+}
+
 
 export async function ping(cookies?: string):Promise<number>{
     let response;
