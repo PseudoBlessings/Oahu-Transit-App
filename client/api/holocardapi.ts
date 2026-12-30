@@ -55,7 +55,7 @@ async function apiRequest<APIResponseDataType>(endpoint: string, httpMethod:"GET
         response = await fetch(`https://www.holocard.net/umbraco/${endpoint}`, {
             "headers": {
                 ...(httpMethod === "POST" ? {"accept": "application/json, text/javascript, */*; q=0.01"}  : {"accept": "*/*"}),
-                "accept-language": "en-US,en;q=0.9",
+                "accept-language": "en",
                 "sec-ch-ua": "\"Not:A-Brand\";v=\"99\", \"Google Chrome\";v=\"145\", \"Chromium\";v=\"145\"",
                 "sec-ch-ua-mobile": "?0",
                 "sec-ch-ua-platform": "\"Windows\"",
@@ -65,7 +65,7 @@ async function apiRequest<APIResponseDataType>(endpoint: string, httpMethod:"GET
                 "x-requested-with": "XMLHttpRequest",
                 ...(contentType ? {"content-type": `${contentType}`} : {}),
                 ...(cookies ? { "cookie": cookies } : {}),
-                "Referer": "https://www.holocard.net/en/customeraccount/my-cards/"
+                "referrer": "https://www.holocard.net/en/customeraccount/my-cards/"
             },
             body,
             "method": `${httpMethod}`,
