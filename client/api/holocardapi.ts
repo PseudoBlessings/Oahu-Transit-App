@@ -292,7 +292,7 @@ export interface GetTransactionHistoryData {
     RetailLocation: any | null;
 }
 
-export async function getTransitHistory(transitAccountId:number, take:number = 50, cookies?:string):Promise<GetTransactionHistoryData>{
+export async function getTransitHistory(transitAccountId:number, take:number = 50, cookies?:string):Promise<GetTransactionHistoryData[]>{
     return apiRequest<GetTransactionHistoryData[]>("Api/CustomerAccountApi/GetTransactionHistory", "POST", cookies, { TransitAccountId: transitAccountId, Take: take }, "application/x-www-form-urlencoded; charset=UTF-8");
 }
 
