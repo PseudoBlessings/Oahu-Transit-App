@@ -572,3 +572,21 @@ export interface GetShoppingCartData{
 
 export async function GetShoppingCart(cookies?:string):Promise<GetShoppingCartData>{
     return apiRequest<GetShoppingCartData>("api/ShoppingCartApi/GetShoppingCart", "GET", cookies, undefined, "application/json; charset=utf-8")}
+
+export interface SalesTransactionData {
+    createFundingSource: boolean;
+    form: unknown | null; // Replace `unknown` with a form/redirect interface if you ever see a non-null payload
+    salesTransactionId: string;
+}
+
+export interface PaymentMethod{
+    Description: string
+    Id: number
+    IsDefault: boolean
+    Balance: number
+    Type: string
+    PaymentAmount: number
+}
+
+export async function PostShoppingCartCheckoutCustomer(shippingAddressId: number, paymentMethods: PaymentMethod[], __RequestVerificationToken: string, cookies?: string):Promise<SalesTransactionData>{
+    return apiRequest<SalesTransactionData>("api/ShoppingCartApi/PostShoppingCartCheckoutCustomer", "POST", cookies, {ShippingAddressId:shippingAddressId, PaymentMethods:JSON.stringify(paymentMethods)}, "application/x-www-form-urlencoded; charset=UTF-8", __RequestVerificationToken)}
