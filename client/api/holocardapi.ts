@@ -513,75 +513,76 @@ export async function PostAddCardValueToShoppingCart(transitAccountId:number, am
 export async function DeleteItem(id:string, products:GetShoppingCartItemsProducts[], __RequestVerificationToken:string, cookies?:string):Promise<String>{
     return apiRequest<String>("Api/ShoppingCartApi/DeleteItem", "POST", cookies, {Id: id, Products: JSON.stringify(products)}, "application/x-www-form-urlencoded; charset=UTF-8", __RequestVerificationToken)}
 
-export interface GetShoppingCartItemsParticipantIds{
-    Id:string,
-    CartItemId:string,
-    ParticipantId:number,
-    DateCreated:string,
-    DateModified:string
-}
-export interface GetShoppingCartItemsProducts{
-Id:string,
-CartItemId:string,
-Quantity:number,
-Price:number,
-DateCreated:string,
-DateModified:string,
-ProductId:number,
-FareProduct:string | null,
-ValidFrom:string | null,
-ValidTo:string | null,
-ValidityGroup:number | null,
-GroupSize:number | null,
-CardholderId:string | null,
-VanpoolGroupId: string | null,
-Notes:string | null
+export interface GetShoppingCartItemsParticipantIds {
+    Id: string;
+    CartItemId: string;
+    ParticipantId: number;
+    DateCreated: string;
+    DateModified: string;
 }
 
-export interface GetShoppingCartItems{
-    Id:string,
-    CartId:string,
-    Quantity:number,
-    Price:number | null,
-    DateCreated:string,
-    DateModified:string,
-    ProductId:string | null,
-    FareProduct: string | null,
-    FareMediaTypeId: number | null,
-    FareMediaId: string,
-    FareMedia: string | null,
-    PrintedCardNumber: string,
-    Products:GetShoppingCartItemsProducts,
-    ParticipantIds: GetShoppingCartItemsParticipantIds,
-    CardHolderIds:any[],
-    ReplacedCardNumber:null,
-    ReplacementMediaTypeId:null,
-    AssociationType:number
-}
-export interface GetShoppingCartData{
-    Id:string,
-    UserId:number,
-    InstitutionUserId:number,
-    SuperUserId:number,
-    InstitutionId:number,
-    ShippingAddressId:number,
-    DateCreated:string,
-    DateUpdated:string,
-    Items:GetShoppingCartItems[]
-    FundingSources:any[],
-    FailedProcessing:boolean,
-    ErrorMessage:string | null,
-    IsBulkSale:boolean,
-    BulkCsv:string,
-    JobId:number,
-    ParticipantGroupId:string | null,
-    IsPreTax:boolean | null,
-    Notes:string | null,
-    InvoiceNumber:string | null,
-    ContactData:any | null,
-    ShippingAddress:string | null
+export interface GetShoppingCartItemsProducts {
+    Id: string;
+    CartItemId: string;
+    Quantity: number;
+    Price: number;
+    DateCreated: string;
+    DateModified: string;
+    ProductId: number;
+    FareProduct: string | null;
+    ValidFrom: string | null;
+    ValidTo: string | null;
+    ValidityGroup: number | null;
+    GroupSize: number | null;
+    CardholderId: string | null;
+    VanpoolGroupId: string | null;
+    Notes: string | null;
 }
 
+export interface GetShoppingCartItems {
+    Id: string;
+    CartId: string;
+    Quantity: number;
+    Price: number | null;
+    DateCreated: string;
+    DateModified: string;
+    ProductId: string | null;
+    FareProduct: string | null;
+    FareMediaTypeId: number | null;
+    FareMediaId: string;
+    FareMedia: string | null;
+    PrintedCardNumber: string;
+    Products: GetShoppingCartItemsProducts[];
+    ParticipantIds: GetShoppingCartItemsParticipantIds[];
+    CardHolderIds: unknown[];
+    ReplacedCardNumber: string | null;
+    ReplacementMediaTypeId: number | null;
+    AssociationType: number;
+}
+
+export interface GetShoppingCartData {
+    Id: string;
+    UserId: number;
+    InstitutionUserId: number;
+    SuperUserId: number;
+    InstitutionId: number;
+    ShippingAddressId: number;
+    DateCreated: string;
+    DateUpdated: string;
+    Items: GetShoppingCartItems[];
+    FundingSources: unknown[];
+    FailedProcessing: boolean;
+    ErrorMessage: string | null;
+    IsBulkSale: boolean;
+    BulkCsv: string | null;
+    JobId: number;
+    ParticipantGroupId: string | null;
+    IsPreTax: boolean | null;
+    Notes: string | null;
+    InvoiceNumber: string | null;
+    ContactData: unknown | null;
+    ShippingAddress: string | null;
+}
 
 export async function GetShoppingCart(cookies?:string):Promise<GetShoppingCartData>{
     return apiRequest<GetShoppingCartData>("api/ShoppingCartApi/GetShoppingCart", "GET", cookies, undefined, "application/json; charset=utf-8")}
