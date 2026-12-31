@@ -1,6 +1,7 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { View, Text, Image, StyleSheet, Pressable, DimensionValue } from "react-native";
 import { cardStyles, textStyles, scale, moderateScale, Colors } from "./style";
+import LoadCardModal from "./modal/LoadCardModal";
 import Divider from "./divider";
 import Foundation from "@expo/vector-icons/Foundation";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
@@ -31,6 +32,7 @@ export interface HolocardCappingProps{
 }
 
 export interface HolocardBalanceProps{
+    cardId?: number;
     currentBalance: number;
     currentCaps?: HolocardCappingInfo[];
     autoloadsInfo?: HolocardAutoloadInfo[];
@@ -192,7 +194,8 @@ function HolocardCapping({passName, totalSpent, totalNeeded, ValidTo}:HolocardCa
     )
 }
 
-export function HolocardBalance({currentBalance, currentCaps, autoloadsInfo}:HolocardBalanceProps){
+export function HolocardBalance({cardId = 0, currentBalance, currentCaps, autoloadsInfo}:HolocardBalanceProps){
+    const [loadCardModalVisible, setLoadCardModalVisible] = useState(false);
     const today = new Date()
 
     const progressCalc = (options: { percentage?: number; currentAmount?: number; totalAmount?: number }):DimensionValue => {
@@ -211,6 +214,7 @@ export function HolocardBalance({currentBalance, currentCaps, autoloadsInfo}:Hol
     }
 
     return(
+        <>
             <View className="flex-col px-7 py-5 gap-2.5" style={[cardStyles.card, cardStyles.cardShadow, {backgroundColor:`${Colors.HoloAccentColor}`}]}>
                 <Text className="text-white" style={[textStyles.h1]}>Card Balance</Text>
                 <Text className="text-white" style={[textStyles.h1, textStyles.bold, {fontSize:moderateScale(96, 0.65)}]}>${(currentBalance/100).toFixed(2)}</Text>
@@ -240,12 +244,17 @@ export function HolocardBalance({currentBalance, currentCaps, autoloadsInfo}:Hol
                     </View>
                     {/**Add Cash Action Componenet*/}
                     <View className="flex flex-col justify-center items-center">
-                        <Pressable>
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel="Add cash to card"
+                            disabled={cardId <= 0}
+                            onPress={() => setLoadCardModalVisible(true)}
+                        >
                             <View className="bg-white rounded-[100px] inline-flex flex-col justify-center items-center aspect-square overflow-hidden">
                             <MaterialCommunityIcons name="cash-plus" size={75} color="black" />
                             </View>
+                            <Text className="text-white" style={[textStyles.h1]}>Add Cash</Text>
                         </Pressable>
-                        <Text className="text-white" style={[textStyles.h1]}>Add Cash</Text>
                     </View>
                     {/**Passes Action Componenet*/}
                     <View className="flex flex-col justify-center items-center">
@@ -258,6 +267,12 @@ export function HolocardBalance({currentBalance, currentCaps, autoloadsInfo}:Hol
                     </View>
                 </View>
             </View>
+            <LoadCardModal
+                cardId={cardId}
+                onClose={() => setLoadCardModalVisible(false)}
+                visible={loadCardModalVisible}
+            />
+        </>
     )
 }
 

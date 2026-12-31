@@ -1,8 +1,13 @@
 export interface APIResponse<APIResponseDataType>{
-    Data: APIResponseDataType;
-    ErrorsByField: Record<string, any>;
-    Messages: string[];
-    Success: boolean;
+    Data?: APIResponseDataType;
+    data?: APIResponseDataType;
+    ErrorsByField?: Record<string, unknown>;
+    errorsByField?: Record<string, unknown>;
+    Messages?: string[];
+    messages?: string[];
+    Success?: boolean;
+    success?: boolean;
+    response?: unknown;
 }
 
 function appendFormValue(
@@ -34,7 +39,7 @@ function appendFormValue(
     searchParams.append(key, String(value));
 }
 
-async function apiRequest<APIResponseDataType>(endpoint: string, httpMethod:"GET"|"POST", cookies?: string, params?:Record<string, string | number | undefined>, contentType?:string, requestVerficationToken?:string):Promise<APIResponseDataType>{
+async function apiRequest<APIResponseDataType>(endpoint: string, httpMethod:"GET"|"POST", cookies?: string, params?:Record<string, unknown>, contentType?:string, requestVerficationToken?:string):Promise<APIResponseDataType>{
     let body:string | null = null;
     if (params) {
         const searchParams = new URLSearchParams();
@@ -78,19 +83,26 @@ async function apiRequest<APIResponseDataType>(endpoint: string, httpMethod:"GET
         }
 
         const data:APIResponse<APIResponseDataType> = await response.json()
+        const success = data.Success ?? data.success
+        const messages = data.Messages ?? data.messages
 
-        console.log("Success Message for Endpoint (", endpoint, "):", data.Success)
-        console.log("Message for Endpoint (", endpoint, "):", data.Messages)
+        console.log("Success Message for Endpoint (", endpoint, "):", success)
+        console.log("Message for Endpoint (", endpoint, "):", messages)
 
-        if (data.Messages[1] === "Invalid session"){
+        if (messages?.[1] === "Invalid session"){
             throw new Error("Session/Cookies are invalid, please get new ones");
         }
 
-        if (!data.Success){
-            throw new Error("Request resulted in a false success")
+        if (success !== true){
+            const serverMessage = messages?.find((message) => message.trim().length > 0);
+            throw new Error(serverMessage ?? "Request resulted in a false success")
         }
 
-        return data.Data
+        const responseData = data.Data ?? data.data
+        if (responseData === undefined) {
+            throw new Error(`Response from ${endpoint} did not include data`)
+        }
+        return responseData
     }catch(error){
         console.error("Endpoint: " + endpoint + " failed to " + httpMethod + " | Error Message: " + error )
         throw error
@@ -585,7 +597,7 @@ export interface GetShoppingCartData {
 }
 
 export async function GetShoppingCart(cookies?:string):Promise<GetShoppingCartData>{
-    return apiRequest<GetShoppingCartData>("api/ShoppingCartApi/GetShoppingCart", "GET", cookies, undefined, "application/json; charset=utf-8")}
+    return apiRequest<GetShoppingCartData>("api/ShoppingCartApi/GetShoppingCart", "POST", cookies, undefined, "application/json; charset=utf-8")}
 
 export interface SalesTransactionData {
     createFundingSource: boolean;
@@ -603,4 +615,4 @@ export interface PaymentMethod{
 }
 
 export async function PostShoppingCartCheckoutCustomer(shippingAddressId: number, paymentMethods: PaymentMethod[], __RequestVerificationToken: string, cookies?: string):Promise<SalesTransactionData>{
-    return apiRequest<SalesTransactionData>("api/ShoppingCartApi/PostShoppingCartCheckoutCustomer", "POST", cookies, {ShippingAddressId:shippingAddressId, PaymentMethods:JSON.stringify(paymentMethods)}, "application/x-www-form-urlencoded; charset=UTF-8", __RequestVerificationToken)}
+    return apiRequest<SalesTransactionData>("api/ShoppingCartApi/PostShoppingCartCheckoutCustomer", "POST", cookies, {ShippingAddressId:shippingAddressId, PaymentMethods:paymentMethods}, "application/x-www-form-urlencoded; charset=UTF-8", __RequestVerificationToken)}

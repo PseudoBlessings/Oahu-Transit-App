@@ -305,14 +305,12 @@ export const useLoadCard = (amount: number, cardId: number, paymentMethod: strin
                 throw new Error("A valid payment method is required");
             }
 
-            const cookies = holoAuth.session;
             const [account, transitAccounts, cart, requestVerificationToken] = await Promise.all([
-                getCurrentCustomerAccount(cookies),
-                getTransitAccount(cookies),
-                GetShoppingCart(cookies),
+                getCurrentCustomerAccount(),
+                getTransitAccount(),
+                GetShoppingCart(),
                 getRequestVerificationToken(
-                    "https://www.holocard.net/en/customeraccount/my-cards/",
-                    cookies
+                    "https://www.holocard.net/en/customeraccount/my-cards/"
                 )
             ]);
 
@@ -325,7 +323,7 @@ export const useLoadCard = (amount: number, cardId: number, paymentMethod: strin
                 throw new Error(`Transit card ${cardId} was not found`);
             }
 
-            const fundingSources = await getCustomerAccountByIdFundingSources(account.Id, cookies);
+            const fundingSources = await getCustomerAccountByIdFundingSources(account.Id);
             const fundingSource = fundingSources.Result.find((source) => source.Id === fundingSourceId);
             if (!fundingSource) {
                 throw new Error("The selected payment method was not found");
@@ -334,21 +332,21 @@ export const useLoadCard = (amount: number, cardId: number, paymentMethod: strin
             const reusableCartItem = cart.Items.find((item) =>
                 (item.FareMediaId === transitAccount.FareMediaId ||
                     item.PrintedCardNumber === transitAccount.PrintedNumber) &&
-                item.Price === amount
+                item.Products.length === 1 &&
+                item.Products[0].Price === amount
             );
 
             for (const item of cart.Items) {
                 if (item.Id !== reusableCartItem?.Id) {
                     await DeleteItem(
                         item.Id,
-                        item.Products ? [item.Products] : [],
+                        item.Products ?? [],
                         requestVerificationToken,
-                        cookies
                     );
                 }
             }
 
-            let currentCart = await GetShoppingCart(cookies);
+            let currentCart = await GetShoppingCart();
             const reusableItemIsStillPresent = reusableCartItem !== undefined &&
                 currentCart.Items.some((item) => item.Id === reusableCartItem.Id);
 
@@ -363,10 +361,44 @@ export const useLoadCard = (amount: number, cardId: number, paymentMethod: strin
                 await PostAddCardValueToShoppingCart(
                     cardId,
                     amount,
-                    requestVerificationToken,
-                    cookies
+                    await getRequestVerificationToken("https://www.holocard.net/en/customeraccount/shopping-cart/")
                 );
             }
+
+            const checkoutCart = await GetShoppingCart();
+            const cartItemsForLog = checkoutCart.Items.map((item) => ({
+                id: item.Id,
+                quantity: item.Quantity,
+                price: item.Price,
+                productId: item.ProductId,
+                fareProduct: item.FareProduct,
+                cardNumber: item.PrintedCardNumber
+                    ? `...${item.PrintedCardNumber.slice(-4)}`
+                    : null,
+                products: item.Products.map((product) => ({
+                    id: product.Id,
+                    productId: product.ProductId,
+                    quantity: product.Quantity,
+                    price: product.Price
+                }))
+            }));
+            const cartValue = checkoutCart.Items.reduce(
+                (sum, item) =>
+                    sum + (item.Price ?? 0) * item.Quantity + item.Products.reduce((s, p) => s + (p.Price ?? 0) * p.Quantity * item.Quantity, 0), 0);
+
+            if (cartValue !== amount) {
+                throw new Error(`Cart total (${cartValue}) doesn't match the requested ${amount}. Nothing was charged.`);
+            }
+            const crtCookie = holoAuth.session.split(";").find((cookie) =>
+                cookie.trim().startsWith("__crt=")
+            );
+            const crtCookieLog = crtCookie ? "[redacted; present]" : "[not found]";
+
+            console.log("GetShoppingCart before checkout:", {
+                items: checkoutCart.Items,
+                value: cartValue,
+                __crt: crtCookieLog
+            });
 
             const paymentMethods: PaymentMethod[] = [{
                 Description: `${fundingSource.Name} (${fundingSource.MaskedPan})`,
@@ -376,11 +408,16 @@ export const useLoadCard = (amount: number, cardId: number, paymentMethod: strin
                 Type: "FundingSource",
                 PaymentAmount: amount
             }];
+            console.log("PostShoppingCartCheckoutCustomer payload:", {
+                shippingAddressId: account.ShippingAddressId,
+                amount,
+                paymentMethods: paymentMethods,
+                __crt: crtCookieLog
+            });
             const checkout = await PostShoppingCartCheckoutCustomer(
                 account.ShippingAddressId,
                 paymentMethods,
-                requestVerificationToken,
-                cookies
+                await getRequestVerificationToken("https://www.holocard.net/en/customeraccount/shopping-cart/")
             );
             setTransaction(checkout);
             return checkout;
