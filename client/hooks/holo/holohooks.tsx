@@ -1,7 +1,7 @@
-import { getCappingPotsbyTransitAccount, getCurrentCustomerAccount, getTransitAccount, GetTransitAccountProducts, CapingPotResult, getAutoloadsByTransitAccountId, getTransitHistory, getSaleBySaleTransactionId } from "@/api/holocardapi";
+import { DeleteItem, getCappingPotsbyTransitAccount, getCurrentCustomerAccount, getCustomerAccountByIdFundingSources, getRequestVerificationToken, getTransitAccount, GetShoppingCart, GetTransitAccountProducts, CapingPotResult, getAutoloadsByTransitAccountId, getTransitHistory, getSaleBySaleTransactionId, PaymentMethod, PostAddCardValueToShoppingCart, PostShoppingCartCheckoutCustomer, SalesTransactionData } from "@/api/holocardapi";
 import { HoloAuthContext } from "@/contexts/holoauthcontext";
 import { BaseHolocardTransaction, BoardingTransaction, HoloAccountInfo, HolocardAutoloadInfo, HolocardInfo, ItemDetail, PaymentDetail, Transaction, TransactionDetails } from "@/types/holo"
-import { useContext, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 
 export const useFetchAccount = () => {
     const [account, setAccount] = useState<HoloAccountInfo | undefined>(undefined);
@@ -271,4 +271,168 @@ export const useFetchTransactionInfo = (transactionId: string) => {
     getTransactionInfoData();
     }, [])
     return {transactionInfo, loading, error}
+}
+export const useLoadCard = (amount: number, cardId: number, paymentMethod: string) => {
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<Error | undefined>(undefined);
+    const [transaction, setTransaction] = useState<SalesTransactionData | undefined>(undefined);
+    const isLoading = useRef(false);
+    const holoAuth = useContext(HoloAuthContext);
+
+    const loadCard = useCallback(async () => {
+        if (isLoading.current) {
+            throw new Error("A card load is already in progress");
+        }
+
+        isLoading.current = true;
+        setLoading(true);
+        setError(undefined);
+        setTransaction(undefined);
+
+        try {
+            if (!holoAuth?.session || !holoAuth.holoAccessGranted) {
+                throw new Error("Holo access is not available");
+            }
+            if (!Number.isInteger(amount) || amount <= 0) {
+                throw new Error("Card load amount must be a positive number of cents");
+            }
+            if (!Number.isInteger(cardId) || cardId <= 0) {
+                throw new Error("A valid transit card ID is required");
+            }
+
+            const fundingSourceId = Number(paymentMethod);
+            if (!Number.isInteger(fundingSourceId) || fundingSourceId <= 0) {
+                throw new Error("A valid payment method is required");
+            }
+
+            const [account, transitAccounts, cart, requestVerificationToken] = await Promise.all([
+                getCurrentCustomerAccount(),
+                getTransitAccount(),
+                GetShoppingCart(),
+                getRequestVerificationToken(
+                    "https://www.holocard.net/en/customeraccount/my-cards/"
+                )
+            ]);
+
+            if (!account.ShippingAddressId) {
+                throw new Error("A shipping address is required to check out");
+            }
+
+            const transitAccount = transitAccounts.Result.find((item) => item.Id === cardId);
+            if (!transitAccount) {
+                throw new Error(`Transit card ${cardId} was not found`);
+            }
+
+            const fundingSources = await getCustomerAccountByIdFundingSources(account.Id);
+            const fundingSource = fundingSources.Result.find((source) => source.Id === fundingSourceId);
+            if (!fundingSource) {
+                throw new Error("The selected payment method was not found");
+            }
+
+            const reusableCartItem = cart.Items.find((item) =>
+                (item.FareMediaId === transitAccount.FareMediaId ||
+                    item.PrintedCardNumber === transitAccount.PrintedNumber) &&
+                item.Products.length === 1 &&
+                item.Products[0].Price === amount
+            );
+
+            for (const item of cart.Items) {
+                if (item.Id !== reusableCartItem?.Id) {
+                    await DeleteItem(
+                        item.Id,
+                        item.Products ?? [],
+                        requestVerificationToken,
+                    );
+                }
+            }
+
+            let currentCart = await GetShoppingCart();
+            const reusableItemIsStillPresent = reusableCartItem !== undefined &&
+                currentCart.Items.some((item) => item.Id === reusableCartItem.Id);
+
+            if (reusableItemIsStillPresent) {
+                if (currentCart.Items.length !== 1) {
+                    throw new Error("The shopping cart changed while preparing the card load");
+                }
+            } else {
+                if (currentCart.Items.length !== 0) {
+                    throw new Error("Could not empty the shopping cart before adding card value");
+                }
+                await PostAddCardValueToShoppingCart(
+                    cardId,
+                    amount,
+                    await getRequestVerificationToken("https://www.holocard.net/en/customeraccount/shopping-cart/")
+                );
+            }
+
+            const checkoutCart = await GetShoppingCart();
+            const cartItemsForLog = checkoutCart.Items.map((item) => ({
+                id: item.Id,
+                quantity: item.Quantity,
+                price: item.Price,
+                productId: item.ProductId,
+                fareProduct: item.FareProduct,
+                cardNumber: item.PrintedCardNumber
+                    ? `...${item.PrintedCardNumber.slice(-4)}`
+                    : null,
+                products: item.Products.map((product) => ({
+                    id: product.Id,
+                    productId: product.ProductId,
+                    quantity: product.Quantity,
+                    price: product.Price
+                }))
+            }));
+            const cartValue = checkoutCart.Items.reduce(
+                (sum, item) =>
+                    sum + (item.Price ?? 0) * item.Quantity + item.Products.reduce((s, p) => s + (p.Price ?? 0) * p.Quantity * item.Quantity, 0), 0);
+
+            if (cartValue !== amount) {
+                throw new Error(`Cart total (${cartValue}) doesn't match the requested ${amount}. Nothing was charged.`);
+            }
+            const crtCookie = holoAuth.session.split(";").find((cookie) =>
+                cookie.trim().startsWith("__crt=")
+            );
+            const crtCookieLog = crtCookie ? "[redacted; present]" : "[not found]";
+
+            console.log("GetShoppingCart before checkout:", {
+                items: checkoutCart.Items,
+                value: cartValue,
+                __crt: crtCookieLog
+            });
+
+            const paymentMethods: PaymentMethod[] = [{
+                Description: `${fundingSource.Name} (${fundingSource.MaskedPan})`,
+                Id: fundingSource.Id,
+                IsDefault: fundingSource.isDefault,
+                Balance: 0,
+                Type: "FundingSource",
+                PaymentAmount: amount
+            }];
+            console.log("PostShoppingCartCheckoutCustomer payload:", {
+                shippingAddressId: account.ShippingAddressId,
+                amount,
+                paymentMethods: paymentMethods,
+                __crt: crtCookieLog
+            });
+            const checkout = await PostShoppingCartCheckoutCustomer(
+                account.ShippingAddressId,
+                paymentMethods,
+                await getRequestVerificationToken("https://www.holocard.net/en/customeraccount/shopping-cart/")
+            );
+            setTransaction(checkout);
+            return checkout;
+        } catch (caughtError) {
+            const loadError = caughtError instanceof Error
+                ? caughtError
+                : new Error(String(caughtError));
+            console.error("Failed to load card:", loadError);
+            setError(loadError);
+            throw loadError;
+        } finally {
+            isLoading.current = false;
+            setLoading(false);
+        }
+    }, [amount, cardId, holoAuth, paymentMethod]);
+
+    return { loadCard, loading, error, transaction };
 }
