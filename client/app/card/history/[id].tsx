@@ -1,8 +1,8 @@
 import { View, Text, ScrollView, Pressable, FlatList } from "react-native";
-import { useContext } from "react";
+import { useCallback, useContext } from "react";
 import {textStyles, Colors} from "@/components/style"
 import {HoloContext} from '@/contexts/holocontext';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useFetchCardHistory } from "@/hooks/holo/holohooks";
 import { HolocardActivity, HolocardActivityPreview } from "@/components/holocardcomponets";
 import { Transaction } from "@/types/holo";
@@ -24,6 +24,10 @@ export default function CardActivities(){
     const { id } = useLocalSearchParams();
     const holoContext = useContext(HoloContext);
     const router = useRouter();
+    const refresh = holoContext?.refresh;
+    useFocusEffect(useCallback(() => {
+        refresh?.();
+    }, [refresh]));
     const handleViewTransaction = (transactionID: string, Transaction: Transaction) =>{
         router.push({
         pathname: "../transaction/[id]",
@@ -37,9 +41,15 @@ export default function CardActivities(){
     return String(card.cardId) === String(id);
     })
 
-    const {cardHistory, loading:cardHistoryLoading, error:errorLoadingCardHistory} = useFetchCardHistory(holocard?.cardId ?? 0)
+    const {cardHistory, loading:cardHistoryLoading, error:errorLoadingCardHistory} = useFetchCardHistory(
+        holocard?.cardId ?? 0,
+        undefined,
+        holoContext?.refreshVersion ?? 0
+    )
     
     return(
+    <>
+    <Stack.Screen options={{ title: `${holocard?.cardName ?? "Holocard"} Activities` }} />
     <View className="flex-1 relative pt-2 px-10" style={{backgroundColor: Colors.HoloSecondaryColor}}>
         {/**Card Info Section**/}
         <View>
@@ -60,5 +70,6 @@ export default function CardActivities(){
             </Pressable>}
             keyExtractor={item => item.transactionId}/>
     </View>
+    </>
     )
 }

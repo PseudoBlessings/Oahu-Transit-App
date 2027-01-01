@@ -1,18 +1,66 @@
 export interface APIResponse<APIResponseDataType>{
-    Data: APIResponseDataType;
-    ErrorsByField: Record<string, any>;
-    Messages: string[];
-    Success: boolean;
+    Data?: APIResponseDataType;
+    data?: APIResponseDataType;
+    ErrorsByField?: Record<string, unknown>;
+    errorsByField?: Record<string, unknown>;
+    Messages?: string[];
+    messages?: string[];
+    Success?: boolean;
+    success?: boolean;
+    response?: unknown;
 }
 
-async function apiRequest<APIResponseDataType>(endpoint: string, httpMethod:"GET"|"POST", cookies?: string, body?:string, contentType?:string){
-    const hasCookies = cookies && cookies.trim().length > 0;
+function appendFormValue(
+    searchParams: URLSearchParams,
+    key: string,
+    value: unknown
+): void {
+    if (value === undefined) return;
+
+    if (value === null) {
+        searchParams.append(key, "");
+        return;
+    }
+
+    if (Array.isArray(value)) {
+        value.forEach((item, index) => {
+            appendFormValue(searchParams, `${key}[${index}]`, item);
+        });
+        return;
+    }
+
+    if (typeof value === "object") {
+        for (const [nestedKey, nestedValue] of Object.entries(value)) {
+            appendFormValue(searchParams, `${key}[${nestedKey}]`, nestedValue);
+        }
+        return;
+    }
+
+    searchParams.append(key, String(value));
+}
+
+async function apiRequest<APIResponseDataType>(endpoint: string, httpMethod:"GET"|"POST", cookies?: string, params?:Record<string, unknown>, contentType?:string, requestVerficationToken?:string):Promise<APIResponseDataType>{
+    let body:string | null = null;
+    if (params) {
+        const searchParams = new URLSearchParams();
+
+        for (const [key, value] of Object.entries(params)) {
+            appendFormValue(searchParams, key, value);
+        }
+
+        if (requestVerficationToken) {
+            searchParams.set("__RequestVerificationToken", requestVerficationToken);
+        }
+
+        body = searchParams.toString();
+    }
+
     let response:Response;
     try{
         response = await fetch(`https://www.holocard.net/umbraco/${endpoint}`, {
             "headers": {
                 ...(httpMethod === "POST" ? {"accept": "application/json, text/javascript, */*; q=0.01"}  : {"accept": "*/*"}),
-                "accept-language": "en-US,en;q=0.9",
+                "accept-language": "en",
                 "sec-ch-ua": "\"Not:A-Brand\";v=\"99\", \"Google Chrome\";v=\"145\", \"Chromium\";v=\"145\"",
                 "sec-ch-ua-mobile": "?0",
                 "sec-ch-ua-platform": "\"Windows\"",
@@ -22,9 +70,9 @@ async function apiRequest<APIResponseDataType>(endpoint: string, httpMethod:"GET
                 "x-requested-with": "XMLHttpRequest",
                 ...(contentType ? {"content-type": `${contentType}`} : {}),
                 ...(cookies ? { "cookie": cookies } : {}),
-                "Referer": "https://www.holocard.net/en/customeraccount/my-cards/"
+                "referrer": "https://www.holocard.net/en/customeraccount/my-cards/"
             },
-            body: body ? body : null,
+            body,
             "method": `${httpMethod}`,
             ...(cookies ? {} : {"mode": "cors"}),
             ...(cookies ? {} : {"credentials": "include"})
@@ -35,23 +83,43 @@ async function apiRequest<APIResponseDataType>(endpoint: string, httpMethod:"GET
         }
 
         const data:APIResponse<APIResponseDataType> = await response.json()
+        const success = data.Success ?? data.success
+        const messages = data.Messages ?? data.messages
 
-        console.log("Success Message for Endpoint (", endpoint, "):", data.Success)
-        console.log("Message for Endpoint (", endpoint, "):", data.Messages)
+        console.log("Success Message for Endpoint (", endpoint, "):", success)
+        console.log("Message for Endpoint (", endpoint, "):", messages)
 
-        if (data.Messages[1] === "Invalid session"){
+        if (messages?.[1] === "Invalid session"){
             throw new Error("Session/Cookies are invalid, please get new ones");
         }
 
-        if (!data.Success){
-            throw new Error("Request resulted in a false success")
+        if (success !== true){
+            const serverMessage = messages?.find((message) => message.trim().length > 0);
+            throw new Error(serverMessage ?? "Request resulted in a false success")
         }
 
-        return data.Data
+        const responseData = data.Data ?? data.data
+        if (responseData === undefined) {
+            throw new Error(`Response from ${endpoint} did not include data`)
+        }
+        return responseData
     }catch(error){
         console.error("Endpoint: " + endpoint + " failed to " + httpMethod + " | Error Message: " + error )
         throw error
     }
+}
+
+export async function getRequestVerificationToken(url: string, cookies?: string): Promise<string> {
+    const response = await fetch(url, {
+        method: "GET",
+        credentials: cookies ? "omit" : "include",
+        headers: { accept: "text/html", "accept-language": "en", ...(cookies ? { cookie: cookies } : {}) },
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status} fetching ${url}`);
+
+    const token = /name=["']__RequestVerificationToken["'][^>]*?value=["']([^"']+)["']/i.exec(await response.text())?.[1];
+    if (!token) throw new Error(`No __RequestVerificationToken found at ${url}`);
+    return token;
 }
 
 
@@ -212,7 +280,7 @@ export interface GetTransitAccountProductsData{
 }
 
 export async function GetTransitAccountProducts(transitAccountId:number, cookies?:string):Promise<GetTransitAccountProductsData>{
-    return apiRequest<GetTransitAccountProductsData>("Api/CustomerAccountApi/GetTransitAccountProducts", "POST", cookies, `TransitAccountId=${transitAccountId}`, "application/x-www-form-urlencoded; charset=UTF-8")
+    return apiRequest<GetTransitAccountProductsData>("Api/CustomerAccountApi/GetTransitAccountProducts", "POST", cookies, { TransitAccountId: transitAccountId }, "application/x-www-form-urlencoded; charset=UTF-8")
 }
 
 
@@ -250,7 +318,7 @@ export interface GetTransactionHistoryData {
 }
 
 export async function getTransitHistory(transitAccountId:number, take:number = 50, cookies?:string):Promise<GetTransactionHistoryData[]>{
-    return apiRequest<GetTransactionHistoryData[]>("Api/CustomerAccountApi/GetTransactionHistory", "POST", cookies, `TransitAccountId=${transitAccountId}&Take=${take}`, "application/x-www-form-urlencoded; charset=UTF-8");
+    return apiRequest<GetTransactionHistoryData[]>("Api/CustomerAccountApi/GetTransactionHistory", "POST", cookies, { TransitAccountId: transitAccountId, Take: take }, "application/x-www-form-urlencoded; charset=UTF-8");
 }
 
 
@@ -271,7 +339,7 @@ export interface GetCappingPotsByTransitAccountData {
 }
 
 export async function getCappingPotsbyTransitAccount(transitAccountId:number, cookies?:string):Promise<GetCappingPotsByTransitAccountData>{
-    return apiRequest<GetCappingPotsByTransitAccountData>("Api/CustomerAccountApi/GetCappingPotsByTransitAccount", "POST", cookies, `TransitAccountId=${transitAccountId}`, "application/x-www-form-urlencoded; charset=UTF-8")
+    return apiRequest<GetCappingPotsByTransitAccountData>("Api/CustomerAccountApi/GetCappingPotsByTransitAccount", "POST", cookies, { TransitAccountId: transitAccountId }, "application/x-www-form-urlencoded; charset=UTF-8")
 }
 
 export interface GetAutoloadsByTransitAccountIdData{
@@ -294,8 +362,8 @@ export interface GetAutoloadsByTransitAccountIdData{
     AutoloadResetPeriod: number | null;
 }
 
-export async function getAutoloadsByTransitAccountId(transitAccountId:number, cookies?:string):Promise<GetAutoloadsByTransitAccountIdData[]>{
-    return apiRequest<GetAutoloadsByTransitAccountIdData[]>("Api/ProductsApi/GetAutoloadsByTransitAccountId", "POST", cookies, `TransitAccountId=${transitAccountId}`, "application/x-www-form-urlencoded; charset=UTF-8")
+export async function getAutoloadsByTransitAccountId(transitAccountId:number, cookies?:string){
+    return apiRequest<GetAutoloadsByTransitAccountIdData[]>("Api/ProductsApi/GetAutoloadsByTransitAccountId", "POST", cookies, { TransitAccountId: transitAccountId }, "application/x-www-form-urlencoded; charset=UTF-8")
 }
 
 export interface SaleItem{
@@ -373,5 +441,178 @@ export interface getSaleBySaleTransactionIdData {
 }
 
 export async function getSaleBySaleTransactionId(transactionId: string, cookies?:string):Promise<getSaleBySaleTransactionIdData>{
-    return apiRequest<getSaleBySaleTransactionIdData>("Api/CustomerAccountApi/GetSaleBySaleTransactionId", "POST", cookies, `SaleTransactionId=${transactionId}`, "application/x-www-form-urlencoded; charset=UTF-8");
+    return apiRequest<getSaleBySaleTransactionIdData>("Api/CustomerAccountApi/GetSaleBySaleTransactionId", "POST", cookies, {SaleTransactionId: transactionId}, "application/x-www-form-urlencoded; charset=UTF-8");
 }
+
+export interface GetCustomerAccountByIdFundingSourcesResult{
+    Id: number;
+    MaskedPan: string;
+    Expiry: string;
+    isDefault: boolean;
+    CardType: number;
+    FundingSourceType: number;
+    CardTypeName: string;
+    CreditCardNetwork: number;
+    Name: string;
+    IsBlocked: boolean;
+    BlockDate: any | null;
+    TransitAccountId: any | null;
+}
+
+export interface GetCustomerAccountByIdFundingSourcesData{
+    Result: GetCustomerAccountByIdFundingSourcesResult[];
+    TotalCount: number;
+}
+
+export async function getCustomerAccountByIdFundingSources(customerAccountId:number, cookies?:string):Promise<GetCustomerAccountByIdFundingSourcesData>{
+    return apiRequest<GetCustomerAccountByIdFundingSourcesData>("Api/CustomerAccountApi/GetCustomerAccountByIdFundingSources","POST", cookies, { CustomerAccountId: customerAccountId }, "application/x-www-form-urlencoded; charset=UTF-8")
+}
+
+export async function getCanAddPaymentMethods(cookies?:string):Promise<boolean>{
+    return apiRequest<boolean>("api/CustomerAccountApi/GetCanAddPaymentMethods", "POST", cookies, undefined, "application/x-www-form-urlencoded; charset=UTF-8")
+}
+
+export interface PostAddCardValueToShoppingCartDataCardHolderID{
+}
+export interface PostAddCardValueToShoppingCartDataParticipantID{
+    "Id": string,
+    "CartItemId": string,
+    "ParticipantId": number,
+    "DateCreated": string,
+    "DateModified": string
+}
+export interface PostAddCardValueToShoppingCartDataProducts{
+    "Id": string,
+    "CartItemId": string,
+    "Quantity": number,
+    "Price": number,
+    "DateCreated": string,
+    "DateModified": string,
+    "ProductId": number,
+    "FareProduct": null,
+    "ValidFrom": string|null,
+    "ValidTo": string|null,
+    "ValidityGroup": null,
+    "GroupSize": number|null,
+    "CardholderId": number|null,
+    "VanpoolGroupId": number|null,
+    "Notes": string|null
+}
+export interface PostAddCardValueToShoppingCartData{
+    "Id": string,
+    "CartId": string,
+    "Quantity": number,
+    "Price": number|null,
+    "DateCreated": string,
+    "DateModified": string,
+    "ProductId": number|null,
+    "FareProduct": number|null,
+    "FareMediaTypeId": number|null,
+    "FareMediaId": string|null,
+    "FareMedia": string|null,
+    "PrintedCardNumber": string,
+    "Products": PostAddCardValueToShoppingCartDataProducts[] | null,
+    "ParticipantIds":PostAddCardValueToShoppingCartDataParticipantID[],
+    "CardHolderIds":PostAddCardValueToShoppingCartDataCardHolderID[] | null,
+    "ReplacedCardNumber": string|null,
+    "ReplacementMediaTypeId": number|null,
+    "AssociationType": number
+}
+
+export async function PostAddCardValueToShoppingCart(transitAccountId:number, amount:number, __RequestVerificationToken:string, cookies?:string):Promise<PostAddCardValueToShoppingCartData>{
+    return apiRequest<PostAddCardValueToShoppingCartData>("Api/ShoppingCartApi/PostAddCardValueToShoppingCart", "POST", cookies, {TransitAccountID: transitAccountId , Amount: amount}, "application/x-www-form-urlencoded; charset=UTF-8", __RequestVerificationToken)}
+
+export async function DeleteItem(id:string, products:GetShoppingCartItemsProducts[], __RequestVerificationToken:string, cookies?:string):Promise<String>{
+    return apiRequest<String>("Api/ShoppingCartApi/DeleteItem", "POST", cookies, {Id: id, Products: JSON.stringify(products)}, "application/x-www-form-urlencoded; charset=UTF-8", __RequestVerificationToken)}
+
+export interface GetShoppingCartItemsParticipantIds {
+    Id: string;
+    CartItemId: string;
+    ParticipantId: number;
+    DateCreated: string;
+    DateModified: string;
+}
+
+export interface GetShoppingCartItemsProducts {
+    Id: string;
+    CartItemId: string;
+    Quantity: number;
+    Price: number;
+    DateCreated: string;
+    DateModified: string;
+    ProductId: number;
+    FareProduct: string | null;
+    ValidFrom: string | null;
+    ValidTo: string | null;
+    ValidityGroup: number | null;
+    GroupSize: number | null;
+    CardholderId: string | null;
+    VanpoolGroupId: string | null;
+    Notes: string | null;
+}
+
+export interface GetShoppingCartItems {
+    Id: string;
+    CartId: string;
+    Quantity: number;
+    Price: number | null;
+    DateCreated: string;
+    DateModified: string;
+    ProductId: string | null;
+    FareProduct: string | null;
+    FareMediaTypeId: number | null;
+    FareMediaId: string;
+    FareMedia: string | null;
+    PrintedCardNumber: string;
+    Products: GetShoppingCartItemsProducts[];
+    ParticipantIds: GetShoppingCartItemsParticipantIds[];
+    CardHolderIds: unknown[];
+    ReplacedCardNumber: string | null;
+    ReplacementMediaTypeId: number | null;
+    AssociationType: number;
+}
+
+export interface GetShoppingCartData {
+    Id: string;
+    UserId: number;
+    InstitutionUserId: number;
+    SuperUserId: number;
+    InstitutionId: number;
+    ShippingAddressId: number;
+    DateCreated: string;
+    DateUpdated: string;
+    Items: GetShoppingCartItems[];
+    FundingSources: unknown[];
+    FailedProcessing: boolean;
+    ErrorMessage: string | null;
+    IsBulkSale: boolean;
+    BulkCsv: string | null;
+    JobId: number;
+    ParticipantGroupId: string | null;
+    IsPreTax: boolean | null;
+    Notes: string | null;
+    InvoiceNumber: string | null;
+    ContactData: unknown | null;
+    ShippingAddress: string | null;
+}
+
+export async function GetShoppingCart(cookies?:string):Promise<GetShoppingCartData>{
+    return apiRequest<GetShoppingCartData>("api/ShoppingCartApi/GetShoppingCart", "POST", cookies, undefined, "application/json; charset=utf-8")}
+
+export interface SalesTransactionData {
+    createFundingSource: boolean;
+    form: unknown | null; // Replace `unknown` with a form/redirect interface if you ever see a non-null payload
+    salesTransactionId: string;
+}
+
+export interface PaymentMethod{
+    Description: string
+    Id: number
+    IsDefault: boolean
+    Balance: number
+    Type: string
+    PaymentAmount: number
+}
+
+export async function PostShoppingCartCheckoutCustomer(shippingAddressId: number, paymentMethods: PaymentMethod[], __RequestVerificationToken: string, cookies?: string):Promise<SalesTransactionData>{
+    return apiRequest<SalesTransactionData>("api/ShoppingCartApi/PostShoppingCartCheckoutCustomer", "POST", cookies, {ShippingAddressId:shippingAddressId, PaymentMethods:paymentMethods}, "application/x-www-form-urlencoded; charset=UTF-8", __RequestVerificationToken)}

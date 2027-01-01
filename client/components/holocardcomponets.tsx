@@ -1,11 +1,10 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { View, Text, Image, StyleSheet, Pressable, DimensionValue } from "react-native";
 import { cardStyles, textStyles, scale, moderateScale, Colors } from "./style";
+import LoadCardModal from "./modal/LoadCardModal";
 import Divider from "./divider";
-import Foundation from "@expo/vector-icons/Foundation";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import Fontisto from '@expo/vector-icons/Fontisto';
 import { HolocardAutoloadInfo, HolocardCappingInfo, Transaction, TransactionDetails } from "@/types/holo";
@@ -31,6 +30,7 @@ export interface HolocardCappingProps{
 }
 
 export interface HolocardBalanceProps{
+    cardId?: number;
     currentBalance: number;
     currentCaps?: HolocardCappingInfo[];
     autoloadsInfo?: HolocardAutoloadInfo[];
@@ -192,7 +192,8 @@ function HolocardCapping({passName, totalSpent, totalNeeded, ValidTo}:HolocardCa
     )
 }
 
-export function HolocardBalance({currentBalance, currentCaps, autoloadsInfo}:HolocardBalanceProps){
+export function HolocardBalance({cardId = 0, currentBalance, currentCaps, autoloadsInfo}:HolocardBalanceProps){
+    const [loadCardModalVisible, setLoadCardModalVisible] = useState(false);
     const today = new Date()
 
     const progressCalc = (options: { percentage?: number; currentAmount?: number; totalAmount?: number }):DimensionValue => {
@@ -211,6 +212,7 @@ export function HolocardBalance({currentBalance, currentCaps, autoloadsInfo}:Hol
     }
 
     return(
+        <>
             <View className="flex-col px-7 py-5 gap-2.5" style={[cardStyles.card, cardStyles.cardShadow, {backgroundColor:`${Colors.HoloAccentColor}`}]}>
                 <Text className="text-white" style={[textStyles.h1]}>Card Balance</Text>
                 <Text className="text-white" style={[textStyles.h1, textStyles.bold, {fontSize:moderateScale(96, 0.65)}]}>${(currentBalance/100).toFixed(2)}</Text>
@@ -233,19 +235,24 @@ export function HolocardBalance({currentBalance, currentCaps, autoloadsInfo}:Hol
                     <View className="flex flex-col justify-center items-center">
                         <Pressable>
                             <View className="bg-white rounded-[100px] inline-flex flex-col justify-center items-center aspect-square overflow-hidden">
-                            <Foundation name="refresh" size={75} color="black" />
+                            <Ionicons name="refresh" size={75} color="black" />
                             </View>
                         </Pressable>
                         <Text className="text-white" style={[textStyles.h1]}>Autoload</Text>
                     </View>
                     {/**Add Cash Action Componenet*/}
                     <View className="flex flex-col justify-center items-center">
-                        <Pressable>
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel="Add cash to card"
+                            disabled={cardId <= 0}
+                            onPress={() => setLoadCardModalVisible(true)}
+                        >
                             <View className="bg-white rounded-[100px] inline-flex flex-col justify-center items-center aspect-square overflow-hidden">
                             <MaterialCommunityIcons name="cash-plus" size={75} color="black" />
                             </View>
+                            <Text className="text-white" style={[textStyles.h1]}>Add Cash</Text>
                         </Pressable>
-                        <Text className="text-white" style={[textStyles.h1]}>Add Cash</Text>
                     </View>
                     {/**Passes Action Componenet*/}
                     <View className="flex flex-col justify-center items-center">
@@ -258,6 +265,12 @@ export function HolocardBalance({currentBalance, currentCaps, autoloadsInfo}:Hol
                     </View>
                 </View>
             </View>
+            <LoadCardModal
+                cardId={cardId}
+                onClose={() => setLoadCardModalVisible(false)}
+                visible={loadCardModalVisible}
+            />
+        </>
     )
 }
 
@@ -289,7 +302,7 @@ export function HolocardActivityPreview({holocardActivity}: HolocardActivity){
 function HolocardCardActivityIcon({holocardActivityTransaction}:HolocardCardActivityMainInfoProps){
     switch(holocardActivityTransaction.transactionType){
         case "Boarding":
-            return <FontAwesome6 name="person-walking-luggage" size={50} color="black" />
+            return <MaterialCommunityIcons name="walk" size={50} color="black" />
         case "Transfer":
             return <MaterialCommunityIcons name="bus-multiple" size={50} color="black" />
         case "Load":
@@ -297,7 +310,7 @@ function HolocardCardActivityIcon({holocardActivityTransaction}:HolocardCardActi
         case "Charge":
             return <MaterialCommunityIcons name="cash-plus" size={50} color="black" />
         case "Use":
-            return <FontAwesome6 name="person-walking-luggage" size={50} color="black" />
+            return <MaterialCommunityIcons name="walk" size={50} color="black" />
         case "FareMediaSale":
             return <MaterialIcons name="add-card" size={50} color="black" />
         case "83":

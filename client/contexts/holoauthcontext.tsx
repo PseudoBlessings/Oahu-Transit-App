@@ -1,19 +1,12 @@
-import React, {createContext, PropsWithChildren, useState, useRef, useEffect, ReactNode } from "react";
-import { Modal, TouchableOpacity, View, Text } from "react-native";
+import React, { PropsWithChildren, useState, useRef, useEffect } from "react";
+import { Modal, TouchableOpacity, View } from "react-native";
 import{WebView} from "react-native-webview"
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as HolocardAPI from "@/api/holocardapi";
-import HoloProvider, { HoloContext } from "./holocontext";
-interface HoloAuthContextValue {
-    session: string | undefined;
-    setSession: React.Dispatch<React.SetStateAction<string | undefined>>;
-    holoAccessGranted: boolean;
-    setHoloAccessGranted: React.Dispatch<React.SetStateAction<boolean>>;
-    sessionIsValid: boolean;
-    setSessionIsValid: React.Dispatch<React.SetStateAction<boolean>>;
-}
+import HoloProvider from "./holocontext";
+import { HoloAuthContext } from "./holoauthstate";
 
-export const HoloAuthContext = createContext<HoloAuthContextValue | undefined>(undefined);
+export { HoloAuthContext } from "./holoauthstate";
 
 export default function HoloAuthProvider({ children }: PropsWithChildren) {
     const [session, setSession] = useState<string|undefined>(undefined);
@@ -24,7 +17,6 @@ export default function HoloAuthProvider({ children }: PropsWithChildren) {
     useEffect(()=>{
         const sessionExist = async (session:string|undefined) =>{
             if(session && session !== "" && session.includes("__jwt")){
-                console.log("Session tokens does exist: " + session)
                 return true;
             }else{
                 console.log("Session tokens doesn't exist")
@@ -101,7 +93,6 @@ export default function HoloAuthProvider({ children }: PropsWithChildren) {
                             }}
                             onMessage={(event)=>{
                                 const cookies:string = event.nativeEvent.data
-                                console.log("Captured Cookie:", event.nativeEvent.data);
                                 if(cookies.includes("__jwt")){
                                     HolocardAPI.ping(cookies).then((res)=>{
                                         console.log(res)
