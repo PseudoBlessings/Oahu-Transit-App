@@ -13,7 +13,7 @@ import {
     getCustomerAccountByIdFundingSources,
     GetCustomerAccountByIdFundingSourcesResult
 } from "@/api/holocardapi";
-import { HoloAuthContext } from "@/contexts/holoauthcontext";
+import { HoloAuthContext } from "@/contexts/holoauthstate";
 import { HoloContext } from "@/contexts/holocontext";
 import { useLoadCard } from "@/hooks/holo/holohooks";
 import { Colors, textStyles } from "@/components/style";

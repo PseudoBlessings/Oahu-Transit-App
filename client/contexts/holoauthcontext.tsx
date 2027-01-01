@@ -1,19 +1,12 @@
-import React, {createContext, PropsWithChildren, useState, useRef, useEffect, ReactNode } from "react";
-import { Modal, TouchableOpacity, View, Text } from "react-native";
+import React, { PropsWithChildren, useState, useRef, useEffect } from "react";
+import { Modal, TouchableOpacity, View } from "react-native";
 import{WebView} from "react-native-webview"
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as HolocardAPI from "@/api/holocardapi";
-import HoloProvider, { HoloContext } from "./holocontext";
-interface HoloAuthContextValue {
-    session: string | undefined;
-    setSession: React.Dispatch<React.SetStateAction<string | undefined>>;
-    holoAccessGranted: boolean;
-    setHoloAccessGranted: React.Dispatch<React.SetStateAction<boolean>>;
-    sessionIsValid: boolean;
-    setSessionIsValid: React.Dispatch<React.SetStateAction<boolean>>;
-}
+import HoloProvider from "./holocontext";
+import { HoloAuthContext } from "./holoauthstate";
 
-export const HoloAuthContext = createContext<HoloAuthContextValue | undefined>(undefined);
+export { HoloAuthContext } from "./holoauthstate";
 
 export default function HoloAuthProvider({ children }: PropsWithChildren) {
     const [session, setSession] = useState<string|undefined>(undefined);

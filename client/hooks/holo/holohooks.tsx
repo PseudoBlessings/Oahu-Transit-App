@@ -1,6 +1,6 @@
 import { DeleteItem, getCappingPotsbyTransitAccount, getCurrentCustomerAccount, getCustomerAccountByIdFundingSources, getRequestVerificationToken, getTransitAccount, GetShoppingCart, GetTransitAccountProducts, CapingPotResult, getAutoloadsByTransitAccountId, getTransitHistory, getSaleBySaleTransactionId, PaymentMethod, PostAddCardValueToShoppingCart, PostShoppingCartCheckoutCustomer, SalesTransactionData } from "@/api/holocardapi";
-import { HoloAuthContext } from "@/contexts/holoauthcontext";
-import { BaseHolocardTransaction, BoardingTransaction, HoloAccountInfo, HolocardAutoloadInfo, HolocardInfo, ItemDetail, PaymentDetail, Transaction, TransactionDetails } from "@/types/holo"
+import { HoloAuthContext } from "@/contexts/holoauthstate";
+import { HoloAccountInfo, HolocardAutoloadInfo, HolocardInfo, ItemDetail, PaymentDetail, Transaction, TransactionDetails } from "@/types/holo"
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 
 export const useFetchAccount = (refreshVersion = 0) => {
