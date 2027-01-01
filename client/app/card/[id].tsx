@@ -1,12 +1,11 @@
 import { Pressable, ScrollView, View, Text, FlatList } from "react-native";
-import { useContext} from 'react'
+import { useCallback, useContext} from 'react'
 import { HolocardBalance, HolocardInfo, HolocardActivityPreview} from "@/components/holocardcomponets";
-import { useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import {HoloContext} from '@/contexts/holocontext'
 import { useFetchAutoloads, useFetchCardHistory } from "@/hooks/holo/holohooks";
 import { HolocardAutoloadInfo } from "@/types/holo";
 import { Colors, textStyles } from "@/components/style";
-import { useRouter } from "expo-router";
 
 
 
@@ -22,6 +21,10 @@ export default function Holocard(){
 
     const { id } = useLocalSearchParams();
     const holoContext = useContext(HoloContext);
+    const refresh = holoContext?.refresh;
+    useFocusEffect(useCallback(() => {
+        refresh?.();
+    }, [refresh]));
 
 const holocard = holoContext?.holocards?.find((card) => {
     if (!id) 
@@ -31,8 +34,9 @@ const holocard = holoContext?.holocards?.find((card) => {
 
     const today = new Date()
 
-    const {autoloadsInfo, loading:autoloadInfoLoading, error:errorLoadingAutoloadInfo} = useFetchAutoloads(holocard?.cardId ?? 0)
-    const {cardHistory, loading:cardHistoryLoading, error:errorLoadingCardHistory} = useFetchCardHistory(holocard?.cardId ?? 0)
+    const refreshVersion = holoContext?.refreshVersion ?? 0;
+    const {autoloadsInfo, loading:autoloadInfoLoading, error:errorLoadingAutoloadInfo} = useFetchAutoloads(holocard?.cardId ?? 0, refreshVersion)
+    const {cardHistory, loading:cardHistoryLoading, error:errorLoadingCardHistory} = useFetchCardHistory(holocard?.cardId ?? 0, undefined, refreshVersion)
     
     return(
         <ScrollView contentContainerStyle={{paddingHorizontal:5, paddingTop:10, paddingBottom:60, gap:15}} style={{backgroundColor:`${Colors.HoloSecondaryColor}`}}>

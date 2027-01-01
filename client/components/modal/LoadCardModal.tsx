@@ -14,6 +14,7 @@ import {
     GetCustomerAccountByIdFundingSourcesResult
 } from "@/api/holocardapi";
 import { HoloAuthContext } from "@/contexts/holoauthcontext";
+import { HoloContext } from "@/contexts/holocontext";
 import { useLoadCard } from "@/hooks/holo/holohooks";
 import { Colors, textStyles } from "@/components/style";
 
@@ -27,6 +28,7 @@ const loadAmounts = [500, 1000, 2500, 5000];
 
 export default function LoadCardModal({ cardId, visible, onClose }: LoadCardModalProps) {
     const holoAuth = useContext(HoloAuthContext);
+    const holoContext = useContext(HoloContext);
     const session = holoAuth?.session;
     const accessGranted = holoAuth?.holoAccessGranted;
     const [amount, setAmount] = useState(0);
@@ -94,6 +96,7 @@ export default function LoadCardModal({ cardId, visible, onClose }: LoadCardModa
         try {
             await loadCard();
             closeModal();
+            holoContext?.refresh();
         } catch (error) {
             console.error("Card load checkout failed:", error);
         }

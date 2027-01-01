@@ -1,10 +1,10 @@
 import { HoloContext } from "@/contexts/holocontext";
-import { useLocalSearchParams } from "expo-router";
-import { useContext } from "react";
-import { View, Text, Image } from "react-native";
-import {textStyles, Colors, cardStyles} from "@/components/style"
-import {useFetchTransactionInfo} from "@/hooks/holo/holohooks"
-import {HolocardTransactionDetails} from "@/components/holocardcomponets"
+import { useCallback, useContext } from "react";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
+import { View, Text } from "react-native";
+import {textStyles, Colors} from "@/components/style"
+import { useFetchTransactionInfo } from "@/hooks/holo/holohooks"
+import { HolocardTransactionDetails } from "@/components/holocardcomponets"
 import { Transaction } from "@/types/holo";
 
 
@@ -13,8 +13,16 @@ export default function TransactionDetails(){
     const {cardActivityDetailsString} = useLocalSearchParams<{cardActivityDetailsString:string}>()
     const transactionId = Array.isArray(id) ? id[0] : id;
     const cardActivityDetails = JSON.parse(cardActivityDetailsString) as Transaction
+    const holoContext = useContext(HoloContext);
+    const refresh = holoContext?.refresh;
+    useFocusEffect(useCallback(() => {
+        refresh?.();
+    }, [refresh]));
 
-    const {transactionInfo, loading, error} = useFetchTransactionInfo(transactionId)
+    const {transactionInfo, loading, error} = useFetchTransactionInfo(
+        transactionId,
+        holoContext?.refreshVersion ?? 0
+    )
 
 
     return(

@@ -3,7 +3,7 @@ import { HoloAuthContext } from "@/contexts/holoauthcontext";
 import { BaseHolocardTransaction, BoardingTransaction, HoloAccountInfo, HolocardAutoloadInfo, HolocardInfo, ItemDetail, PaymentDetail, Transaction, TransactionDetails } from "@/types/holo"
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 
-export const useFetchAccount = () => {
+export const useFetchAccount = (refreshVersion = 0) => {
     const [account, setAccount] = useState<HoloAccountInfo | undefined>(undefined);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
@@ -36,11 +36,11 @@ export const useFetchAccount = () => {
             }
         };
         getAccount();
-    }, [holoAuth?.session, holoAuth?.holoAccessGranted]);
+    }, [holoAuth?.session, holoAuth?.holoAccessGranted, refreshVersion]);
     return { account, loading, error };
 };
 
-export const useFetchCards = () => {
+export const useFetchCards = (refreshVersion = 0) => {
     const [cards, setCards] = useState<HolocardInfo[] | undefined>(undefined);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
@@ -112,12 +112,12 @@ export const useFetchCards = () => {
         };
 
         getCards();
-    }, [holoAuth?.session, holoAuth?.holoAccessGranted]);
+    }, [holoAuth?.session, holoAuth?.holoAccessGranted, refreshVersion]);
 
     return { cards, loading, error };
 };
 
-export const useFetchAutoloads = (transitAccountId:number) => {
+export const useFetchAutoloads = (transitAccountId:number, refreshVersion = 0) => {
     const [autoloadsInfo, setAutoloadsInfo] = useState<HolocardAutoloadInfo[] | undefined>(undefined);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
@@ -162,11 +162,11 @@ export const useFetchAutoloads = (transitAccountId:number) => {
         }
         }
     getAutoloadsInfo();
-    },[transitAccountId, holoAuth])
+    },[transitAccountId, holoAuth?.session, holoAuth?.holoAccessGranted, refreshVersion])
     return {autoloadsInfo, loading, error}
 }
 
-export const useFetchCardHistory = (transitAccountId:number, take?:number) => {
+export const useFetchCardHistory = (transitAccountId:number, take?:number, refreshVersion = 0) => {
 
     const [cardHistory, setcardHistory] = useState<Transaction[] | undefined>(undefined);
     const [loading, setLoading] = useState(true);
@@ -217,12 +217,12 @@ export const useFetchCardHistory = (transitAccountId:number, take?:number) => {
             }
         }
         getCardHistoryData()
-    }, [])
+    }, [transitAccountId, take, holoAuth?.session, holoAuth?.holoAccessGranted, refreshVersion])
     
     return{cardHistory, loading, error}
 }
 
-export const useFetchTransactionInfo = (transactionId: string) => {
+export const useFetchTransactionInfo = (transactionId: string, refreshVersion = 0) => {
     const [transactionInfo, setTransactionInfo] = useState<TransactionDetails | undefined>(undefined);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
@@ -269,7 +269,7 @@ export const useFetchTransactionInfo = (transactionId: string) => {
             }
         }
     getTransactionInfoData();
-    }, [])
+    }, [transactionId, holoAuth?.session, holoAuth?.holoAccessGranted, refreshVersion])
     return {transactionInfo, loading, error}
 }
 export const useLoadCard = (amount: number, cardId: number, paymentMethod: string) => {
