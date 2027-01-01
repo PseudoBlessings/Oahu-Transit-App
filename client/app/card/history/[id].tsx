@@ -2,7 +2,7 @@ import { View, Text, ScrollView, Pressable, FlatList } from "react-native";
 import { useCallback, useContext } from "react";
 import {textStyles, Colors} from "@/components/style"
 import {HoloContext} from '@/contexts/holocontext';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useFetchCardHistory } from "@/hooks/holo/holohooks";
 import { HolocardActivity, HolocardActivityPreview } from "@/components/holocardcomponets";
 import { Transaction } from "@/types/holo";
@@ -48,6 +48,8 @@ export default function CardActivities(){
     )
     
     return(
+    <>
+    <Stack.Screen options={{ title: `${holocard?.cardName ?? "Holocard"} Activities` }} />
     <View className="flex-1 relative pt-2 px-10" style={{backgroundColor: Colors.HoloSecondaryColor}}>
         {/**Card Info Section**/}
         <View>
@@ -68,5 +70,6 @@ export default function CardActivities(){
             </Pressable>}
             keyExtractor={item => item.transactionId}/>
     </View>
+    </>
     )
 }

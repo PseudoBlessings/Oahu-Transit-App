@@ -1,7 +1,7 @@
-import { Pressable, ScrollView, View, Text, FlatList } from "react-native";
+import { Pressable, ScrollView, View, Text } from "react-native";
 import { useCallback, useContext} from 'react'
 import { HolocardBalance, HolocardInfo, HolocardActivityPreview} from "@/components/holocardcomponets";
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import {HoloContext} from '@/contexts/holocontext'
 import { useFetchAutoloads, useFetchCardHistory } from "@/hooks/holo/holohooks";
 import { HolocardAutoloadInfo } from "@/types/holo";
@@ -39,6 +39,8 @@ const holocard = holoContext?.holocards?.find((card) => {
     const {cardHistory, loading:cardHistoryLoading, error:errorLoadingCardHistory} = useFetchCardHistory(holocard?.cardId ?? 0, undefined, refreshVersion)
     
     return(
+        <>
+        <Stack.Screen options={{ title: holocard?.cardName ?? "Holocard" }} />
         <ScrollView contentContainerStyle={{paddingHorizontal:5, paddingTop:10, paddingBottom:60, gap:15}} style={{backgroundColor:`${Colors.HoloSecondaryColor}`}}>
             <HolocardInfo cardName={holocard?.cardName ?? "Holocard"} cardType={holocard?.cardType ?? ""} physicalCardId={holocard?.cardPhyscialID ?? ""}/>
             <HolocardBalance cardId={holocard?.cardId ?? 0} currentBalance={holocard?.balance ?? 0} currentCaps={holocard?.holocardCappingInfo} autoloadsInfo={autoloadsInfo}/>
@@ -50,12 +52,14 @@ const holocard = holoContext?.holocards?.find((card) => {
                         <Text className="text-white" style={[textStyles.h1]}>See All</Text>
                     </Pressable>
                 </View>
-                <FlatList 
-                    data={cardHistory?.slice(0, 3)}
-                    renderItem={({item}) => <HolocardActivityPreview holocardActivity={item}/>}
-                    keyExtractor={item => item.transactionId}
-                />
+                {cardHistory?.slice(0, 3).map((activity) => (
+                    <HolocardActivityPreview
+                        key={activity.transactionId}
+                        holocardActivity={activity}
+                    />
+                ))}
             </View>
         </ScrollView>
+        </>
     )
 } 

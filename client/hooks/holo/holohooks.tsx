@@ -293,8 +293,8 @@ export const useLoadCard = (amount: number, cardId: number, paymentMethod: strin
             if (!holoAuth?.session || !holoAuth.holoAccessGranted) {
                 throw new Error("Holo access is not available");
             }
-            if (!Number.isInteger(amount) || amount <= 0) {
-                throw new Error("Card load amount must be a positive number of cents");
+            if (!Number.isInteger(amount) || amount <= 50) {
+                throw new Error("Card load amount must be above 50 cents in whole-cent increments");
             }
             if (!Number.isInteger(cardId) || cardId <= 0) {
                 throw new Error("A valid transit card ID is required");

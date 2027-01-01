@@ -17,7 +17,6 @@ export default function HoloAuthProvider({ children }: PropsWithChildren) {
     useEffect(()=>{
         const sessionExist = async (session:string|undefined) =>{
             if(session && session !== "" && session.includes("__jwt")){
-                console.log("Session tokens does exist: " + session)
                 return true;
             }else{
                 console.log("Session tokens doesn't exist")
@@ -94,7 +93,6 @@ export default function HoloAuthProvider({ children }: PropsWithChildren) {
                             }}
                             onMessage={(event)=>{
                                 const cookies:string = event.nativeEvent.data
-                                console.log("Captured Cookie:", event.nativeEvent.data);
                                 if(cookies.includes("__jwt")){
                                     HolocardAPI.ping(cookies).then((res)=>{
                                         console.log(res)

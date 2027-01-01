@@ -5,6 +5,7 @@ import {
     Pressable,
     StyleSheet,
     Text,
+    TextInput,
     View
 } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -25,19 +26,31 @@ interface LoadCardModalProps {
 }
 
 const loadAmounts = [500, 1000, 2500, 5000];
+const minimumLoadAmount = 50;
+const warningLoadAmount = 3000;
+
+function parseAmountToCents(value: string): number | undefined {
+    if (!/^\d*\.?\d{0,2}$/.test(value) || !/\d/.test(value)) return undefined;
+
+    const [dollars = "0", cents = ""] = value.split(".");
+    const amount = Number(dollars || "0") * 100 + Number(`${cents}00`.slice(0, 2));
+    return Number.isSafeInteger(amount) ? amount : undefined;
+}
 
 export default function LoadCardModal({ cardId, visible, onClose }: LoadCardModalProps) {
     const holoAuth = useContext(HoloAuthContext);
     const holoContext = useContext(HoloContext);
     const session = holoAuth?.session;
     const accessGranted = holoAuth?.holoAccessGranted;
-    const [amount, setAmount] = useState(0);
+    const [amountInput, setAmountInput] = useState("");
     const [fundingSources, setFundingSources] = useState<GetCustomerAccountByIdFundingSourcesResult[]>([]);
     const [selectedPaymentMethod, setSelectedPaymentMethod] = useState("");
     const [showPaymentMethods, setShowPaymentMethods] = useState(false);
     const [fundingSourcesLoading, setFundingSourcesLoading] = useState(false);
     const [fundingSourcesError, setFundingSourcesError] = useState<string | undefined>();
     const [submitted, setSubmitted] = useState(false);
+    const amount = parseAmountToCents(amountInput) ?? 0;
+    const amountIsValid = amount > minimumLoadAmount;
     const { loadCard, loading: checkoutLoading, error: checkoutError } =
         useLoadCard(amount, cardId, selectedPaymentMethod);
 
@@ -81,7 +94,7 @@ export default function LoadCardModal({ cardId, visible, onClose }: LoadCardModa
 
     const closeModal = () => {
         if (checkoutLoading) return;
-        setAmount(0);
+        setAmountInput("");
         setFundingSources([]);
         setSelectedPaymentMethod("");
         setShowPaymentMethods(false);
@@ -170,6 +183,28 @@ export default function LoadCardModal({ cardId, visible, onClose }: LoadCardModa
                         ${(amount / 100).toFixed(2)}
                     </Text>
 
+                    <View style={styles.customAmountContainer}>
+                        <Text style={[textStyles.h3, styles.customAmountLabel]}>Custom amount (USD)</Text>
+                        <TextInput
+                            accessibilityLabel="Custom load amount in dollars"
+                            editable={!checkoutLoading}
+                            keyboardType="decimal-pad"
+                            onChangeText={(value) => {
+                                const sanitized = value.replace(/[^\d.]/g, "");
+                                const [dollars = "", ...fractionParts] = sanitized.split(".");
+                                const fraction = fractionParts.join("").slice(0, 2);
+                                setAmountInput(
+                                    fractionParts.length > 0 ? `${dollars}.${fraction}` : dollars
+                                );
+                            }}
+                            placeholder="0.00"
+                            returnKeyType="done"
+                            value={amountInput}
+                            style={styles.customAmountInput}
+                        />
+                        <Text style={styles.minimumAmountText}>Load must be above $0.50.</Text>
+                    </View>
+
                     <View style={styles.amountOptions}>
                         {loadAmounts.map((value) => (
                             <Pressable
@@ -177,7 +212,7 @@ export default function LoadCardModal({ cardId, visible, onClose }: LoadCardModa
                                 accessibilityState={{ selected: amount === value }}
                                 disabled={checkoutLoading}
                                 key={value}
-                                onPress={() => setAmount(value)}
+                                onPress={() => setAmountInput((value / 100).toFixed(2))}
                                 style={[
                                     styles.amountButton,
                                     amount === value && styles.amountButtonSelected
@@ -190,6 +225,16 @@ export default function LoadCardModal({ cardId, visible, onClose }: LoadCardModa
                         ))}
                     </View>
 
+                    {amount > 0 && amount <= minimumLoadAmount && (
+                        <Text accessibilityRole="alert" style={styles.errorText}>
+                            Enter an amount above $0.50 to continue.
+                        </Text>
+                    )}
+                    {amount > warningLoadAmount && (
+                        <Text accessibilityLiveRegion="polite" style={styles.warningText}>
+                            Warning: This load is over $30.00.
+                        </Text>
+                    )}
                     {(fundingSourcesLoading || checkoutLoading) && (
                         <ActivityIndicator color={Colors.HoloAccentColor} size="large" />
                     )}
@@ -217,7 +262,7 @@ export default function LoadCardModal({ cardId, visible, onClose }: LoadCardModa
                             accessibilityRole="button"
                             accessibilityLabel="Confirm card load"
                             disabled={
-                                amount <= 0 ||
+                                !amountIsValid ||
                                 cardId <= 0 ||
                                 !selectedPaymentMethod ||
                                 !session ||
@@ -229,7 +274,7 @@ export default function LoadCardModal({ cardId, visible, onClose }: LoadCardModa
                             style={[
                                 styles.actionButton,
                                 styles.confirmButton,
-                                (amount <= 0 || cardId <= 0 || !selectedPaymentMethod || checkoutLoading) &&
+                                (!amountIsValid || cardId <= 0 || !selectedPaymentMethod || checkoutLoading) &&
                                     styles.disabledButton
                             ]}
                         >
@@ -320,6 +365,36 @@ const styles = StyleSheet.create({
         color: "#000",
         fontFamily: "Nimbus Sans L",
         fontSize: 66,
+        fontWeight: "bold"
+    },
+    customAmountContainer: {
+        width: "100%",
+        alignItems: "center",
+        gap: 4
+    },
+    customAmountLabel: {
+        color: "#000"
+    },
+    customAmountInput: {
+        width: "65%",
+        minHeight: 48,
+        borderColor: "#888",
+        borderWidth: 1,
+        borderRadius: 8,
+        color: "#000",
+        fontSize: 24,
+        textAlign: "center",
+        paddingHorizontal: 12,
+        paddingVertical: 6
+    },
+    minimumAmountText: {
+        color: "#555",
+        fontSize: 14
+    },
+    warningText: {
+        color: "#8A4B00",
+        textAlign: "center",
+        fontSize: 15,
         fontWeight: "bold"
     },
     amountOptions: {

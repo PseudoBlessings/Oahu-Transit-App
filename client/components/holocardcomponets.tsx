@@ -3,10 +3,8 @@ import { View, Text, Image, StyleSheet, Pressable, DimensionValue } from "react-
 import { cardStyles, textStyles, scale, moderateScale, Colors } from "./style";
 import LoadCardModal from "./modal/LoadCardModal";
 import Divider from "./divider";
-import Foundation from "@expo/vector-icons/Foundation";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import Fontisto from '@expo/vector-icons/Fontisto';
 import { HolocardAutoloadInfo, HolocardCappingInfo, Transaction, TransactionDetails } from "@/types/holo";
@@ -237,7 +235,7 @@ export function HolocardBalance({cardId = 0, currentBalance, currentCaps, autolo
                     <View className="flex flex-col justify-center items-center">
                         <Pressable>
                             <View className="bg-white rounded-[100px] inline-flex flex-col justify-center items-center aspect-square overflow-hidden">
-                            <Foundation name="refresh" size={75} color="black" />
+                            <Ionicons name="refresh" size={75} color="black" />
                             </View>
                         </Pressable>
                         <Text className="text-white" style={[textStyles.h1]}>Autoload</Text>
@@ -304,7 +302,7 @@ export function HolocardActivityPreview({holocardActivity}: HolocardActivity){
 function HolocardCardActivityIcon({holocardActivityTransaction}:HolocardCardActivityMainInfoProps){
     switch(holocardActivityTransaction.transactionType){
         case "Boarding":
-            return <FontAwesome6 name="person-walking-luggage" size={50} color="black" />
+            return <MaterialCommunityIcons name="walk" size={50} color="black" />
         case "Transfer":
             return <MaterialCommunityIcons name="bus-multiple" size={50} color="black" />
         case "Load":
@@ -312,7 +310,7 @@ function HolocardCardActivityIcon({holocardActivityTransaction}:HolocardCardActi
         case "Charge":
             return <MaterialCommunityIcons name="cash-plus" size={50} color="black" />
         case "Use":
-            return <FontAwesome6 name="person-walking-luggage" size={50} color="black" />
+            return <MaterialCommunityIcons name="walk" size={50} color="black" />
         case "FareMediaSale":
             return <MaterialIcons name="add-card" size={50} color="black" />
         case "83":
