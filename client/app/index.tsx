@@ -1,15 +1,14 @@
-import { useContext } from "react";
-import { Text, View } from "react-native";
-import { HoloContext } from "@/contexts/holoauthcontext";
+import { View } from "react-native";
+import { Stack } from "expo-router";
+import HoloPocket from "./holopocket";
 
 export default function Index() {
-  const { session, setSession, holoAccessGranted } = useContext(HoloContext)
   return (
-    <View
-      className="flex-1 justify-center items-center"
-    >
-      {holoAccessGranted? <><Text>Here is the session:</Text>
-      <Text>{JSON.stringify(session)}</Text></> : <Text>You Denied Access</Text>}
+    <>
+      <Stack.Screen options={{ title: "Holo Pocket" }} />
+    <View className="flex-1">
+      <HoloPocket/>
     </View>
+    </>
   );
 }
