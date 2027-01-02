@@ -1,0 +1,24 @@
+@startuml LoginHOLOActivityDiagram
+|Oahu Transit App (client)|
+start
+repeat
+:Presents HOLO Login Page;
+|Transit User|
+repeat
+: Logs In;
+| HOLO |
+backward : Displays login failed;
+repeat while (User's Credentials correct?) is (no)
+-> yes;
+:Reroutes to card page; 
+|Oahu Transit App (client)|
+repeat while (Rerouted to card page?) is (no)
+->yes;
+:Prompts Saving Credentials;
+if(User saves credentials?) then (yes)
+    :Stores Credentials in Expo-Secure-Store;
+else (no)
+endif
+:Stores Cookies/Session token in Expo-Secure-Store;
+end
+@enduml
