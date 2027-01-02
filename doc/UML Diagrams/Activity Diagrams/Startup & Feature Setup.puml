@@ -1,0 +1,39 @@
+@startuml Start&FeatureSetupActivityDiagram
+|Transit User|
+start
+:starts Oahu Transit App;
+|Oahu Transit App (client)|
+:Shows a welcome info slide;
+:Asks User's wanted Features;
+if (TheBus selected?) then (yes)
+    :Present Terms of Use; 
+    if (User accepts?) then (yes)
+        :Record acceptance;
+        :Request relavant permission;
+        if(User accept) then (yes)
+            :Request authenication & data from backend;
+        else(no)
+        endif
+    else(no)
+    endif
+else (no)
+endif
+if (HOLO selected?) then (yes)
+    :Present Warnings;
+    if (User accepts warning?) then (yes)
+        :Present HOLO's Term of Use;
+        if(User accpets HOLO's Term of Use?) then (yes)
+            :Present Holo's Login Screen;
+        else(no)
+        endif
+    else(no)
+    endif
+endif
+if (Any selected features available?) then (yes)
+    :Show home screen with available features;
+else (no)
+    :Show limited home screen;
+endif
+:Allow user to change feature selection later;
+stop
+@enduml
