@@ -1,0 +1,25 @@
+@startuml TheBusAuthenticationActivityDiagram
+| Oahu Transit App (Client)|
+start
+:Request silent sign-in;
+|Firebase Auth (Server Addon)|
+:Issue short-lived Firebase ID token (JWT);
+| Oahu Transit App (Client)|
+:Send TheBus API request with ID token;
+|Google Cloud (Server)|
+:Verify Firebase ID token;
+if (Token valid?) then (yes)
+    :Read TheBus API secret from secure server-side configuration;
+    :Call TheBus API using the secret;
+    |TheBus API|
+    :Process request;
+    :Return TheBus response;
+    |Google Cloud (Server)|
+    :Return response to app;
+else (no)
+    :Return 401 Unauthorized;
+endif
+| Oahu Transit App (Client)|
+:Handle API response;
+stop
+@enduml
