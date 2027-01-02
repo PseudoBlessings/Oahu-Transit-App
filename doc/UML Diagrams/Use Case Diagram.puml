@@ -1,0 +1,132 @@
+@startuml UseCaseDiagram
+left to right direction
+
+actor "Transit User" as TransitUser
+actor "Transit User With Account" as AccountUser
+actor "Transit User Without Account" as GuestUser
+
+AccountUser --|> TransitUser
+GuestUser --|> TransitUser
+
+rectangle "Oahu Transit App" {
+    (Login) as Login
+    (Logout) as Logout
+    package "TheBus" {
+        (View Bus Routes) as ViewRoutes
+        (View Bus Stops) as ViewStops
+        (View Bus Location) as ViewBusLocation
+    }
+
+    package "HOLO Account" {
+        (View Card Information) as ViewCard
+        (View Card Balance) as ViewBalance
+        (View Card Number) as ViewCardNumber
+        (View Card Transactions) as ViewCardTransactions
+        (View Card Activities) as ViewActivities
+        (View Passes) as ViewPasses
+        (View Fare Capping) as ViewFareCapping
+        (View Autoloads) as ViewAutoloads
+        (View Payment Methods) as ViewPaymentMethods
+        (View Account Information) as ViewAccount
+        (View Shipping Address) as ViewShipping
+        (View Billing Address) as ViewBilling
+        (View Shopping Cart) as ViewCart
+        (View HOLO Retail Locations) as ViewRetailLocations
+
+        (Manage Card) as ManageCard
+        (Add Card) as AddCard
+        (Edit Card Name) as EditCardName
+        (Lock Card) as LockCard
+
+        (Manage Autoload) as ManageAutoload
+        (Add Autoload) as AddAutoload
+        (Edit Autoload) as EditAutoload
+        (Suspend Autoload) as SuspendAutoload
+        (Remove Autoload) as RemoveAutoload
+
+        (Manage Account) as ManageAccount
+        (Edit Account Name) as EditAccountName
+        (Edit Account Email) as EditAccountEmail
+        (Edit Phone Number) as EditPhone
+        (Edit Shipping Address) as EditShipping
+        (Edit Billing Address) as EditBilling
+
+        (Manage Payment Methods) as ManagePayment
+        (Add Payment Method) as AddPayment
+        (Edit Payment Method) as EditPayment
+        (Delete Payment Method) as DeletePayment
+
+        (Manage Shopping Cart) as ManageCart
+        (Change Item Quantity) as ChangeQuantity
+        (Remove Item) as RemoveItem
+        (Empty Shopping Cart) as EmptyCart
+        (Change Payment Method) as ChangeCartPayment
+
+        (Load Card) as LoadCard
+        (Purchase Pass) as PurchasePass
+        (Transfer Balance) as TransferBalance
+        (Login HOLO) as LoginHOLO
+        (Logout HOLO) as LogoutHOLO
+        (Sign in Card) as SigninCard
+    }
+}
+
+TransitUser -- ViewRoutes
+TransitUser -- ViewStops
+TransitUser -- ViewBusLocation
+TransitUser -- ViewRetailLocations
+TransitUser -- Login
+TransitUser -- Logout
+TransitUser -- SigninCard
+TransitUser -- LoginHOLO
+TransitUser -- LogoutHOLO
+
+AccountUser -- ViewCard
+AccountUser -- ViewPaymentMethods
+AccountUser -- ViewAccount
+AccountUser -- ViewCart
+AccountUser -- ManageCard
+AccountUser -- ManageAutoload
+AccountUser -- ManageAccount
+AccountUser -- ManagePayment
+AccountUser -- ManageCart
+TransitUser -- LoadCard
+TransitUser -- PurchasePass
+AccountUser -- TransferBalance
+
+ViewCard ..> ViewBalance : <<include>>
+ViewCard ..> ViewCardNumber : <<include>>
+ViewCard <.. ViewCardTransactions : <<extend>>
+ViewCard <.. ViewActivities : <<extend>>
+ViewCard <.. ViewPasses : <<extend>>
+ViewCard <.. ViewFareCapping : <<extend>>
+ViewCard <.. ViewAutoloads : <<extend>>
+
+ViewAccount ..> ViewShipping : <<include>>
+ViewAccount ..> ViewBilling : <<include>>
+
+ManageCard <.. AddCard : <<extend>>
+ManageCard <.. EditCardName : <<extend>>
+ManageCard <.. LockCard : <<extend>>
+
+ManageAutoload <.. AddAutoload : <<extend>>
+ManageAutoload <.. EditAutoload : <<extend>>
+ManageAutoload <.. SuspendAutoload : <<extend>>
+ManageAutoload <.. RemoveAutoload : <<extend>>
+
+ManageAccount <.. EditAccountName : <<extend>>
+ManageAccount <.. EditAccountEmail : <<extend>>
+ManageAccount <.. EditPhone : <<extend>>
+ManageAccount <.. EditShipping : <<extend>>
+ManageAccount <.. EditBilling : <<extend>>
+
+ManagePayment <.. AddPayment : <<extend>>
+ManagePayment <.. EditPayment : <<extend>>
+ManagePayment <.. DeletePayment : <<extend>>
+
+ManageCart <.. ChangeQuantity : <<extend>>
+ManageCart <.. RemoveItem : <<extend>>
+ManageCart <.. EmptyCart : <<extend>>
+ManageCart <.. ChangeCartPayment : <<extend>>
+
+@enduml
